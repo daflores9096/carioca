@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Support\ListQuery;
+use App\Support\Schema;
 use PDO;
 
 final class ItemRepository
@@ -13,11 +14,17 @@ final class ItemRepository
     {
     }
 
+    private function ready(): void
+    {
+        Schema::ensureItemNomLength($this->pdo);
+    }
+
     /**
      * @return array{data:list<array>, total:int, page:int, per_page:int}
      */
     public function paginate(ListQuery $query): array
     {
+        $this->ready();
         $where = '';
         $params = [];
         if ($query->q !== '') {
@@ -73,6 +80,7 @@ final class ItemRepository
 
     public function insert(array $data): void
     {
+        $this->ready();
         $stmt = $this->pdo->prepare(
             'INSERT INTO item (cod_item, nom_item, unid_item, precio_item, caja_item, exi_max, existencia, exi_min, deta_item)
              VALUES (:cod_item, :nom_item, :unid_item, :precio_item, :caja_item, :exi_max, :existencia, :exi_min, :deta_item)'
@@ -82,6 +90,7 @@ final class ItemRepository
 
     public function update(string $originalCod, array $data): void
     {
+        $this->ready();
         $stmt = $this->pdo->prepare(
             'UPDATE item SET
                 cod_item = :cod_item,

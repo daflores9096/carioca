@@ -63,6 +63,10 @@ onMounted(load)
           <div class="col-md-5"><span class="text-secondary small">Cliente</span><div>{{ venta.nom_cli }} ({{ venta.cod_cli }})</div></div>
           <div class="col-md-4"><span class="text-secondary small">Traspaso</span><div>{{ venta.traspaso || '—' }}</div></div>
           <div class="col-12"><span class="text-secondary small">Dirección</span><div>{{ venta.dire_cli || '—' }}</div></div>
+          <div v-if="auth.isAdmin" class="col-12">
+            <span class="text-secondary small">Registrado por</span>
+            <div class="fw-semibold text-carioca">{{ venta.usuario_nombre || '—' }}</div>
+          </div>
         </div>
       </div>
       <div class="card border-0 shadow-sm">

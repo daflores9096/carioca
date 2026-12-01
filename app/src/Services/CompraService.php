@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Auth\SessionAuth;
 use App\Repositories\CompraRepository;
 use App\Repositories\ItemRepository;
 use App\Support\DbText;
@@ -12,12 +13,13 @@ use App\Support\ListQuery;
 
 final class CompraService
 {
-    private const SORTABLE = ['cod_fac', 'fecha_fac', 'nom_pro', 'total_fac'];
+    private const SORTABLE = ['cod_fac', 'fecha_fac', 'nom_pro', 'total_fac', 'usuario_nombre'];
 
     public function __construct(
         private readonly CompraRepository $compras,
         private readonly StockService $stock,
         private readonly ItemRepository $items,
+        private readonly SessionAuth $session,
     ) {
     }
 
@@ -55,6 +57,7 @@ final class CompraService
             $input['cod_fac'] = $this->compras->nextCode();
         }
         $dto = $this->validate($input, true);
+        $this->assignUsuario($dto['header']);
         if ($this->compras->exists($dto['header']['cod_fac'])) {
             throw new HttpException('Ya existe una compra con ese número.', 409);
         }
@@ -64,11 +67,19 @@ final class CompraService
 
     public function replace(int $codFac, array $input): array
     {
-        if (!$this->compras->exists($codFac)) {
+        $existing = $this->compras->findHeader($codFac);
+        if ($existing === null) {
             throw new HttpException('Compra no encontrada.', 404);
         }
         $dto = $this->validate($input, false);
         $dto['header']['cod_fac'] = $codFac;
+        $dto['header']['usuario_id'] = $existing['usuario_id'] !== null ? (int) $existing['usuario_id'] : null;
+        $dto['header']['usuario_nombre'] = $existing['usuario_nombre'] !== null
+            ? (string) $existing['usuario_nombre']
+            : null;
+        if ($dto['header']['usuario_id'] === null) {
+            $this->assignUsuario($dto['header']);
+        }
         $this->reverseStock($codFac);
         $this->compras->deleteLines($codFac);
         $this->stock->deleteMovimientos($codFac, 'C');
@@ -167,13 +178,13 @@ final class CompraService
             }
             $cant = $this->num($raw['cant_fac'] ?? 0);
             $precio = $this->num($raw['precio_uni'] ?? 0);
+            // Importe = cant * P.Costo (precio_uni). precio_ven se conserva en BD por compatibilidad.
             $precioVen = array_key_exists('precio_ven', $raw)
                 ? $this->num($raw['precio_ven'])
-                : round($precio * 1.40, 2);
-            // Legacy UI: importe = cant * precio_ven
+                : 0.0;
             $importe = array_key_exists('importe_fac', $raw)
                 ? $this->num($raw['importe_fac'])
-                : round($cant * $precioVen, 2);
+                : round($cant * $precio, 2);
             if ($cant <= 0) {
                 throw new HttpException("Línea {$i}: cantidad debe ser > 0.", 422);
             }
@@ -192,11 +203,24 @@ final class CompraService
                 'cod_fac' => $codFac,
                 'fecha_fac' => $fecha,
                 'cod_pro' => $codPro,
-                'nom_pro' => mb_substr($nomPro, 0, 50),
+                'nom_pro' => mb_substr($nomPro, 0, 200),
                 'total_fac' => array_key_exists('total_fac', $input) ? $this->num($input['total_fac']) : round($total, 2),
+                'usuario_id' => null,
+                'usuario_nombre' => null,
             ],
             'lines' => $lines,
         ];
+    }
+
+    /** @param array<string, mixed> $header */
+    private function assignUsuario(array &$header): void
+    {
+        $user = $this->session->user();
+        if ($user === null) {
+            throw new HttpException('No autenticado.', 401);
+        }
+        $header['usuario_id'] = (int) $user['usuario_id'];
+        $header['usuario_nombre'] = mb_substr((string) $user['usuario_nombre'], 0, 50);
     }
 
     private function num(mixed $v): float
@@ -209,13 +233,20 @@ final class CompraService
 
     private function normalizeHeader(array $row): array
     {
-        return [
+        $header = [
             'cod_fac' => (int) $row['cod_fac'],
             'fecha_fac' => (string) $row['fecha_fac'],
             'cod_pro' => (int) $row['cod_pro'],
             'nom_pro' => (string) $row['nom_pro'],
             'total_fac' => (float) $row['total_fac'],
         ];
+        if ($this->session->isAdmin()) {
+            $header['usuario_id'] = isset($row['usuario_id']) && $row['usuario_id'] !== null
+                ? (int) $row['usuario_id']
+                : null;
+            $header['usuario_nombre'] = (string) ($row['usuario_nombre'] ?? '');
+        }
+        return $header;
     }
 
     private function normalizeLine(array $row): array

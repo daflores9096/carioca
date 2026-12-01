@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Repositories\CompraRepository;
 use App\Repositories\ProveedorRepository;
 use App\Support\HttpException;
 use App\Support\ListQuery;
@@ -14,8 +15,12 @@ final class ProveedorService
         'cod_pro', 'nom_pro', 'ciudad_pro', 'tel_pro', 'email_pro',
     ];
 
-    public function __construct(private readonly ProveedorRepository $proveedores)
-    {
+    private const MOV_SORTABLE = ['cod_fac', 'fecha_fac', 'total_fac'];
+
+    public function __construct(
+        private readonly ProveedorRepository $proveedores,
+        private readonly CompraRepository $compras,
+    ) {
     }
 
     public function list(array $params): array
@@ -66,6 +71,36 @@ final class ProveedorService
     }
 
     /**
+     * @param array<string, mixed> $params
+     * @return array{proveedor: array<string, mixed>, data: list<array<string, mixed>>, total: int, page: int, per_page: int, total_compras: float}
+     */
+    public function movements(int $codPro, array $params): array
+    {
+        $proveedor = $this->get($codPro);
+        if (!isset($params['sort'])) {
+            $params['sort'] = 'fecha_fac';
+        }
+        if (!isset($params['dir'])) {
+            $params['dir'] = 'desc';
+        }
+        $query = new ListQuery($params, self::MOV_SORTABLE, 'fecha_fac');
+        $result = $this->compras->paginateByProveedor($codPro, $query);
+        $result['data'] = array_map(static function (array $row): array {
+            return [
+                'cod_fac' => (int) $row['cod_fac'],
+                'fecha_fac' => (string) $row['fecha_fac'],
+                'cod_pro' => (int) $row['cod_pro'],
+                'nom_pro' => (string) $row['nom_pro'],
+                'total_fac' => (float) $row['total_fac'],
+                'nota_path' => '/compras/' . (int) $row['cod_fac'],
+            ];
+        }, $result['data']);
+        $result['proveedor'] = $proveedor;
+        $result['total_compras'] = (float) ($result['total_compras'] ?? 0);
+        return $result;
+    }
+
+    /**
      * @param array<string, mixed> $input
      * @return array<string, string>
      */
@@ -75,9 +110,12 @@ final class ProveedorService
         if ($nom === '') {
             throw new HttpException('El nombre del proveedor es obligatorio.', 422);
         }
+        if (mb_strlen($nom) > 200) {
+            throw new HttpException('El nombre no puede superar 200 caracteres.', 422);
+        }
 
         return [
-            'nom_pro' => mb_substr($nom, 0, 40),
+            'nom_pro' => mb_substr($nom, 0, 200),
             'contacto_sec' => mb_substr(trim((string) ($input['contacto_sec'] ?? '')), 0, 40),
             'dire_pro' => mb_substr(trim((string) ($input['dire_pro'] ?? '')), 0, 50),
             'ciudad_pro' => mb_substr(trim((string) ($input['ciudad_pro'] ?? '')), 0, 30),

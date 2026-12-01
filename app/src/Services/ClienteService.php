@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Repositories\ClienteRepository;
+use App\Repositories\VentaRepository;
 use App\Support\HttpException;
 use App\Support\ListQuery;
 
@@ -14,8 +15,12 @@ final class ClienteService
         'cod_cli', 'nom_cli', 'ciudad_cli', 'tel_cli', 'email_cli',
     ];
 
-    public function __construct(private readonly ClienteRepository $clientes)
-    {
+    private const MOV_SORTABLE = ['cod_fac', 'fecha_fac', 'total_fac'];
+
+    public function __construct(
+        private readonly ClienteRepository $clientes,
+        private readonly VentaRepository $ventas,
+    ) {
     }
 
     public function list(array $params): array
@@ -66,6 +71,36 @@ final class ClienteService
     }
 
     /**
+     * @param array<string, mixed> $params
+     * @return array{cliente: array<string, mixed>, data: list<array<string, mixed>>, total: int, page: int, per_page: int, total_ventas: float}
+     */
+    public function movements(int $codCli, array $params): array
+    {
+        $cliente = $this->get($codCli);
+        if (!isset($params['sort'])) {
+            $params['sort'] = 'fecha_fac';
+        }
+        if (!isset($params['dir'])) {
+            $params['dir'] = 'desc';
+        }
+        $query = new ListQuery($params, self::MOV_SORTABLE, 'fecha_fac');
+        $result = $this->ventas->paginateByCliente($codCli, $query);
+        $result['data'] = array_map(static function (array $row): array {
+            return [
+                'cod_fac' => (int) $row['cod_fac'],
+                'fecha_fac' => (string) $row['fecha_fac'],
+                'cod_cli' => (int) $row['cod_cli'],
+                'nom_cli' => (string) $row['nom_cli'],
+                'total_fac' => (float) $row['total_fac'],
+                'nota_path' => '/ventas/' . (int) $row['cod_fac'],
+            ];
+        }, $result['data']);
+        $result['cliente'] = $cliente;
+        $result['total_ventas'] = (float) ($result['total_ventas'] ?? 0);
+        return $result;
+    }
+
+    /**
      * @param array<string, mixed> $input
      * @return array<string, string>
      */
@@ -75,9 +110,12 @@ final class ClienteService
         if ($nom === '') {
             throw new HttpException('El nombre del cliente es obligatorio.', 422);
         }
+        if (mb_strlen($nom) > 200) {
+            throw new HttpException('El nombre no puede superar 200 caracteres.', 422);
+        }
 
         return [
-            'nom_cli' => mb_substr($nom, 0, 40),
+            'nom_cli' => mb_substr($nom, 0, 200),
             'contacto_sec' => mb_substr(trim((string) ($input['contacto_sec'] ?? '')), 0, 40),
             'dire_cli' => mb_substr(trim((string) ($input['dire_cli'] ?? '')), 0, 50),
             'dire_sec' => mb_substr(trim((string) ($input['dire_sec'] ?? '')), 0, 50),

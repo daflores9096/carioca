@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Support\ListQuery;
+use App\Support\Schema;
 use PDO;
 
 final class ClienteRepository
@@ -13,11 +14,17 @@ final class ClienteRepository
     {
     }
 
+    private function ready(): void
+    {
+        Schema::ensureClienteNomLength($this->pdo);
+    }
+
     /**
      * @return array{data:list<array>, total:int, page:int, per_page:int}
      */
     public function paginate(ListQuery $query): array
     {
+        $this->ready();
         $where = '';
         $params = [];
         if ($query->q !== '') {
@@ -76,6 +83,8 @@ final class ClienteRepository
 
     public function insert(array $data): int
     {
+        $this->ready();
+
         $stmt = $this->pdo->prepare(
             'INSERT INTO cliente (nom_cli, contacto_sec, dire_cli, dire_sec, ciudad_cli, tel_cli, tel_sec, email_cli, desc_cli)
              VALUES (:nom_cli, :contacto_sec, :dire_cli, :dire_sec, :ciudad_cli, :tel_cli, :tel_sec, :email_cli, :desc_cli)'
@@ -86,6 +95,8 @@ final class ClienteRepository
 
     public function update(int $codCli, array $data): void
     {
+        $this->ready();
+
         $stmt = $this->pdo->prepare(
             'UPDATE cliente SET
                 nom_cli = :nom_cli,

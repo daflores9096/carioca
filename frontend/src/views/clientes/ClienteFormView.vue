@@ -69,6 +69,14 @@ onMounted(load)
     <PageHeader :title="isNew ? 'Nuevo cliente' : 'Editar cliente'">
       <template #actions>
         <button class="btn btn-outline-secondary" type="button" @click="router.push('/clientes')">Volver</button>
+        <button
+          v-if="!isNew"
+          class="btn btn-outline-dark"
+          type="button"
+          @click="router.push(`/clientes/${cod}/movimientos`)"
+        >
+          Movimientos
+        </button>
       </template>
     </PageHeader>
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
@@ -82,7 +90,8 @@ onMounted(load)
           </div>
           <div class="col-md-10">
             <label class="form-label">Nombre</label>
-            <input v-model="form.nom_cli" class="form-control" maxlength="40" required />
+            <input v-model="form.nom_cli" class="form-control" maxlength="200" required />
+            <div class="form-text">{{ form.nom_cli.length }}/200</div>
           </div>
           <div class="col-md-6">
             <label class="form-label">Contacto secundario</label>

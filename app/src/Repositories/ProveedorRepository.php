@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Support\ListQuery;
+use App\Support\Schema;
 use PDO;
 
 final class ProveedorRepository
@@ -13,11 +14,17 @@ final class ProveedorRepository
     {
     }
 
+    private function ready(): void
+    {
+        Schema::ensureProveedorNomLength($this->pdo);
+    }
+
     /**
      * @return array{data:list<array>, total:int, page:int, per_page:int}
      */
     public function paginate(ListQuery $query): array
     {
+        $this->ready();
         $where = '';
         $params = [];
         if ($query->q !== '') {
@@ -76,6 +83,8 @@ final class ProveedorRepository
 
     public function insert(array $data): int
     {
+        $this->ready();
+
         $stmt = $this->pdo->prepare(
             'INSERT INTO proveedor (nom_pro, contacto_sec, dire_pro, ciudad_pro, tel_pro, tel_sec, email_pro, desc_pro)
              VALUES (:nom_pro, :contacto_sec, :dire_pro, :ciudad_pro, :tel_pro, :tel_sec, :email_pro, :desc_pro)'
@@ -86,6 +95,8 @@ final class ProveedorRepository
 
     public function update(int $codPro, array $data): void
     {
+        $this->ready();
+
         $stmt = $this->pdo->prepare(
             'UPDATE proveedor SET
                 nom_pro = :nom_pro,

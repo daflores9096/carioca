@@ -30,7 +30,7 @@ function go(to) {
 
 <template>
   <div>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-carioca">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-carioca d-print-none">
       <div class="container">
         <a class="navbar-brand fw-bold" href="#" @click.prevent="go('/')">CARIOCA</a>
         <button

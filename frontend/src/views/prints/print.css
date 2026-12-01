@@ -123,12 +123,18 @@
 }
 
 @media print {
-  .print-toolbar {
+  .print-toolbar,
+  .navbar,
+  .d-print-none {
     display: none !important;
   }
 
   .print-page {
     padding: 0;
+  }
+
+  body {
+    background: #fff !important;
   }
 
   @page {

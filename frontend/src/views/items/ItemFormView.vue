@@ -93,7 +93,8 @@ onMounted(load)
           </div>
           <div class="col-md-9">
             <label class="form-label">Nombre</label>
-            <input v-model="form.nom_item" class="form-control" maxlength="50" required />
+            <input v-model="form.nom_item" class="form-control" maxlength="200" required />
+            <div class="form-text">Máximo 200 caracteres ({{ form.nom_item.length }}/200)</div>
           </div>
           <div class="col-md-3">
             <label class="form-label">Unidad</label>

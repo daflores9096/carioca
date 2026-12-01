@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Auth\SessionAuth;
 use App\Repositories\ItemRepository;
 use App\Repositories\VentaRepository;
 use App\Support\DbText;
@@ -12,12 +13,13 @@ use App\Support\ListQuery;
 
 final class VentaService
 {
-    private const SORTABLE = ['cod_fac', 'fecha_fac', 'nom_cli', 'total_fac', 'tot_bul'];
+    private const SORTABLE = ['cod_fac', 'fecha_fac', 'nom_cli', 'total_fac', 'tot_bul', 'usuario_nombre'];
 
     public function __construct(
         private readonly VentaRepository $ventas,
         private readonly StockService $stock,
         private readonly ItemRepository $items,
+        private readonly SessionAuth $session,
     ) {
     }
 
@@ -51,12 +53,19 @@ final class VentaService
 
     public function create(array $input): array
     {
-        if (!isset($input['cod_fac']) || (int) $input['cod_fac'] <= 0) {
+        // Solo admin puede elegir un N° de venta manual; el resto recibe el siguiente automático.
+        if (!$this->session->isAdmin()) {
+            $input['cod_fac'] = $this->ventas->nextCode();
+        } elseif (!isset($input['cod_fac']) || (int) $input['cod_fac'] <= 0) {
             $input['cod_fac'] = $this->ventas->nextCode();
         }
         $dto = $this->validate($input, true);
+        $this->assignUsuario($dto['header']);
         if ($this->ventas->exists($dto['header']['cod_fac'])) {
-            throw new HttpException('Ya existe una venta con ese número.', 409);
+            throw new HttpException(
+                'Ya existe una venta con el número ' . $dto['header']['cod_fac'] . '. Modificá el N° de venta e intentá de nuevo.',
+                409
+            );
         }
         $this->persistNew($dto);
         return $this->get($dto['header']['cod_fac']);
@@ -64,11 +73,20 @@ final class VentaService
 
     public function replace(int $codFac, array $input): array
     {
-        if (!$this->ventas->exists($codFac)) {
+        $existing = $this->ventas->findHeader($codFac);
+        if ($existing === null) {
             throw new HttpException('Venta no encontrada.', 404);
         }
         $dto = $this->validate($input, false);
         $dto['header']['cod_fac'] = $codFac;
+        // Conserva el usuario que registró originalmente la venta.
+        $dto['header']['usuario_id'] = $existing['usuario_id'] !== null ? (int) $existing['usuario_id'] : null;
+        $dto['header']['usuario_nombre'] = $existing['usuario_nombre'] !== null
+            ? (string) $existing['usuario_nombre']
+            : null;
+        if ($dto['header']['usuario_id'] === null) {
+            $this->assignUsuario($dto['header']);
+        }
         $this->reverseStock($codFac);
         $this->ventas->deleteLines($codFac);
         $this->stock->deleteMovimientos($codFac, 'V');
@@ -190,14 +208,27 @@ final class VentaService
                 'cod_fac' => $codFac,
                 'fecha_fac' => $fecha,
                 'cod_cli' => $codCli,
-                'nom_cli' => mb_substr($nomCli, 0, 50),
+                'nom_cli' => mb_substr($nomCli, 0, 200),
                 'dire_cli' => mb_substr(DbText::forStorage((string) ($input['dire_cli'] ?? '')), 0, 100),
                 'traspaso' => mb_substr(DbText::forStorage((string) ($input['traspaso'] ?? '')), 0, 50),
                 'total_fac' => array_key_exists('total_fac', $input) ? $this->num($input['total_fac']) : round($total, 2),
                 'tot_bul' => array_key_exists('tot_bul', $input) ? $this->num($input['tot_bul']) : round($totBul, 2),
+                'usuario_id' => null,
+                'usuario_nombre' => null,
             ],
             'lines' => $lines,
         ];
+    }
+
+    /** @param array<string, mixed> $header */
+    private function assignUsuario(array &$header): void
+    {
+        $user = $this->session->user();
+        if ($user === null) {
+            throw new HttpException('No autenticado.', 401);
+        }
+        $header['usuario_id'] = (int) $user['usuario_id'];
+        $header['usuario_nombre'] = mb_substr((string) $user['usuario_nombre'], 0, 50);
     }
 
     private function num(mixed $v): float
@@ -210,7 +241,7 @@ final class VentaService
 
     private function normalizeHeader(array $row): array
     {
-        return [
+        $header = [
             'cod_fac' => (int) $row['cod_fac'],
             'fecha_fac' => (string) $row['fecha_fac'],
             'cod_cli' => (int) $row['cod_cli'],
@@ -220,6 +251,13 @@ final class VentaService
             'total_fac' => (float) $row['total_fac'],
             'tot_bul' => (float) $row['tot_bul'],
         ];
+        if ($this->session->isAdmin()) {
+            $header['usuario_id'] = isset($row['usuario_id']) && $row['usuario_id'] !== null
+                ? (int) $row['usuario_id']
+                : null;
+            $header['usuario_nombre'] = (string) ($row['usuario_nombre'] ?? '');
+        }
+        return $header;
     }
 
     private function normalizeLine(array $row): array

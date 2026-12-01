@@ -6,7 +6,7 @@ import { useAuthLayout } from '../../composables/useAuthLayout'
 import AppShell from '../../components/AppShell.vue'
 import PageHeader from '../../components/PageHeader.vue'
 
-const { logout } = useAuthLayout()
+const { auth, logout } = useAuthLayout()
 const route = useRoute()
 const router = useRouter()
 const cod = Number(route.params.cod)
@@ -61,6 +61,10 @@ onMounted(load)
         <div class="card-body row g-2">
           <div class="col-md-3"><span class="text-secondary small">Fecha</span><div>{{ compra.fecha_fac }}</div></div>
           <div class="col-md-9"><span class="text-secondary small">Proveedor</span><div>{{ compra.nom_pro }} ({{ compra.cod_pro }})</div></div>
+          <div v-if="auth.isAdmin" class="col-12">
+            <span class="text-secondary small">Registrado por</span>
+            <div class="fw-semibold text-carioca">{{ compra.usuario_nombre || '—' }}</div>
+          </div>
         </div>
       </div>
       <div class="card border-0 shadow-sm">

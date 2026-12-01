@@ -7,7 +7,7 @@ import AppShell from '../../components/AppShell.vue'
 import PageHeader from '../../components/PageHeader.vue'
 import LookupModal from '../../components/LookupModal.vue'
 
-const { logout } = useAuthLayout()
+const { auth, logout } = useAuthLayout()
 const route = useRoute()
 const router = useRouter()
 
@@ -19,7 +19,11 @@ const form = reactive({
   fecha_fac: new Date().toISOString().slice(0, 10),
   cod_pro: 0,
   nom_pro: '',
+  usuario_nombre: '',
 })
+const usuarioMostrado = computed(() =>
+  isNew.value ? (auth.user?.usuario_nombre || '') : (form.usuario_nombre || '—')
+)
 const lines = ref([])
 const loading = ref(true)
 const saving = ref(false)
@@ -38,8 +42,7 @@ function recalc(line) {
   normalizeCant(line)
   const cant = Number(line.cant_fac) || 0
   const costo = Number(line.precio_uni) || 0
-  line.precio_ven = Math.round(costo * 1.4 * 100) / 100
-  line.importe_fac = Math.round(cant * line.precio_ven * 100) / 100
+  line.importe_fac = Math.round(cant * costo * 100) / 100
 }
 
 function addItem(item) {
@@ -50,7 +53,6 @@ function addItem(item) {
     unid_item: item.unid_item || '',
     cant_fac: 0,
     precio_uni: costo,
-    precio_ven: Math.round(costo * 1.4 * 100) / 100,
     importe_fac: 0,
   }
   recalc(line)
@@ -76,6 +78,7 @@ async function load() {
       form.cod_fac = ''
       form.cod_pro = 0
       form.nom_pro = ''
+      form.usuario_nombre = auth.user?.usuario_nombre || ''
       lines.value = []
       const meta = await api.get('/api/compras/meta/next-code')
       form.cod_fac = String(meta.next_cod_fac ?? '')
@@ -90,6 +93,7 @@ async function load() {
       fecha_fac: data.compra.fecha_fac,
       cod_pro: data.compra.cod_pro,
       nom_pro: data.compra.nom_pro,
+      usuario_nombre: data.compra.usuario_nombre || '',
     })
     lines.value = (data.lines || []).map((l) => ({ ...l }))
   } catch (e) {
@@ -113,7 +117,6 @@ async function save() {
         cod_item: l.cod_item,
         cant_fac: Number(l.cant_fac) || 0,
         precio_uni: Number(l.precio_uni) || 0,
-        precio_ven: Number(l.precio_ven) || 0,
         importe_fac: Number(l.importe_fac) || 0,
       })),
     }
@@ -167,12 +170,16 @@ watch(
               <label class="form-label">Fecha</label>
               <input v-model="form.fecha_fac" type="date" class="form-control" required />
             </div>
-            <div class="col-md-8">
+            <div :class="auth.isAdmin ? 'col-md-5' : 'col-md-8'">
               <label class="form-label">Proveedor</label>
               <div class="input-group">
                 <input :value="form.nom_pro" class="form-control" readonly required placeholder="Seleccionar…" />
                 <button class="btn btn-outline-secondary" type="button" @click="showProveedores = true">Buscar</button>
               </div>
+            </div>
+            <div v-if="auth.isAdmin" class="col-md-3">
+              <label class="form-label">Usuario</label>
+              <input :value="usuarioMostrado" class="form-control" readonly />
             </div>
           </div>
         </div>
@@ -193,14 +200,13 @@ watch(
                 <th>Unidad</th>
                 <th class="text-end">Cant.</th>
                 <th class="text-end">P.Costo</th>
-                <th class="text-end">P.Venta</th>
                 <th class="text-end">Importe</th>
                 <th></th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="lines.length === 0">
-                <td colspan="8" class="text-center text-secondary py-3">Sin líneas</td>
+                <td colspan="7" class="text-center text-secondary py-3">Sin líneas</td>
               </tr>
               <tr v-for="(line, idx) in lines" :key="idx">
                 <td><code>{{ line.cod_item }}</code></td>
@@ -219,14 +225,13 @@ watch(
                   />
                 </td>
                 <td style="width:7rem"><input v-model.number="line.precio_uni" type="number" step="0.01" class="form-control form-control-sm text-end" @input="recalc(line)" /></td>
-                <td class="text-end">{{ Number(line.precio_ven).toFixed(2) }}</td>
                 <td class="text-end">{{ Number(line.importe_fac).toFixed(2) }}</td>
                 <td class="text-end"><button class="btn btn-sm btn-outline-danger" type="button" @click="removeLine(idx)">Quitar</button></td>
               </tr>
             </tbody>
             <tfoot>
               <tr>
-                <td colspan="6" class="text-end fw-semibold">Total</td>
+                <td colspan="5" class="text-end fw-semibold">Total</td>
                 <td class="text-end fw-semibold">{{ total.toFixed(2) }}</td>
                 <td></td>
               </tr>

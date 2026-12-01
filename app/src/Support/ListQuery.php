@@ -22,7 +22,7 @@ final class ListQuery
         $page = (int) ($params['page'] ?? 1);
         $this->page = max(1, $page);
         $perPage = (int) ($params['per_page'] ?? 25);
-        $this->perPage = min(100, max(5, $perPage));
+        $this->perPage = min(200, max(5, $perPage));
 
         $sort = (string) ($params['sort'] ?? $defaultSort);
         $this->sort = in_array($sort, $allowedSort, true) ? $sort : $defaultSort;

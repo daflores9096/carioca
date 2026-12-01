@@ -133,10 +133,13 @@ final class ItemService
         if (strlen($cod) > 10) {
             throw new HttpException('El código no puede superar 10 caracteres.', 422);
         }
+        if (mb_strlen($nom) > 200) {
+            throw new HttpException('El nombre no puede superar 200 caracteres.', 422);
+        }
 
         return [
             'cod_item' => $cod,
-            'nom_item' => mb_substr($nom, 0, 50),
+            'nom_item' => mb_substr($nom, 0, 200),
             'unid_item' => mb_substr(trim((string) ($input['unid_item'] ?? '')), 0, 5),
             'precio_item' => $this->float($input['precio_item'] ?? 0),
             'caja_item' => $this->float($input['caja_item'] ?? 0),

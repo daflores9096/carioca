@@ -10,7 +10,7 @@ import PaginationBar from '../../components/PaginationBar.vue'
 import ListPanel from '../../components/ListPanel.vue'
 import { sortIconClass, sortThClass } from '../../utils/sortUi'
 
-const { logout } = useAuthLayout()
+const { auth, logout } = useAuthLayout()
 const router = useRouter()
 
 const q = ref('')
@@ -73,10 +73,10 @@ onMounted(load)
       </template>
     </PageHeader>
 
-    <DataToolbar v-model="q" placeholder="N° compra o proveedor…" @search="page = 1; load()" />
+    <DataToolbar v-model="q" placeholder="N° compra, proveedor o usuario…" @search="page = 1; load()" />
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
-    <ListPanel :loading="loading" :empty="rows.length === 0" :col-span="5">
+    <ListPanel :loading="loading" :empty="rows.length === 0" :col-span="auth.isAdmin ? 6 : 5">
       <template #head>
         <tr>
           <th :class="sortThClass(sort, 'cod_fac')" role="button" @click="toggleSort('cod_fac')">
@@ -88,6 +88,9 @@ onMounted(load)
           <th :class="sortThClass(sort, 'nom_pro')" role="button" @click="toggleSort('nom_pro')">
             <span class="sort-th-inner">Proveedor <i :class="sortIconClass(sort, dir, 'nom_pro')" aria-hidden="true"></i></span>
           </th>
+          <th v-if="auth.isAdmin" :class="sortThClass(sort, 'usuario_nombre')" role="button" @click="toggleSort('usuario_nombre')">
+            <span class="sort-th-inner">Usuario <i :class="sortIconClass(sort, dir, 'usuario_nombre')" aria-hidden="true"></i></span>
+          </th>
           <th :class="sortThClass(sort, 'total_fac', 'end')" role="button" @click="toggleSort('total_fac')">
             <span class="sort-th-inner">Total <i :class="sortIconClass(sort, dir, 'total_fac')" aria-hidden="true"></i></span>
           </th>
@@ -98,6 +101,7 @@ onMounted(load)
         <td>{{ row.cod_fac }}</td>
         <td>{{ row.fecha_fac }}</td>
         <td>{{ row.nom_pro }}</td>
+        <td v-if="auth.isAdmin">{{ row.usuario_nombre || '—' }}</td>
         <td class="text-end">{{ Number(row.total_fac).toFixed(2) }}</td>
         <td class="text-end text-nowrap">
           <button class="btn btn-sm btn-outline-primary me-1" type="button" @click="router.push(`/compras/${row.cod_fac}`)">Ver</button>

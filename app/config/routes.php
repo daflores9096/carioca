@@ -52,6 +52,7 @@ return function (App $app): void {
         $api->group('/clientes', function (RouteCollectorProxy $g): void {
             $g->get('', [ClienteController::class, 'index']);
             $g->get('/meta/next-code', [ClienteController::class, 'nextCode']);
+            $g->get('/{cod}/movimientos', [ClienteController::class, 'movements']);
             $g->get('/{cod}', [ClienteController::class, 'show']);
             $g->post('', [ClienteController::class, 'store']);
             $g->put('/{cod}', [ClienteController::class, 'update']);
@@ -61,6 +62,7 @@ return function (App $app): void {
         $api->group('/proveedores', function (RouteCollectorProxy $g): void {
             $g->get('', [ProveedorController::class, 'index']);
             $g->get('/meta/next-code', [ProveedorController::class, 'nextCode']);
+            $g->get('/{cod}/movimientos', [ProveedorController::class, 'movements']);
             $g->get('/{cod}', [ProveedorController::class, 'show']);
             $g->post('', [ProveedorController::class, 'store']);
             $g->put('/{cod}', [ProveedorController::class, 'update']);

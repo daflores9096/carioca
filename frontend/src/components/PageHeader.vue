@@ -11,7 +11,7 @@ defineProps({
       <h1 class="h3 text-carioca mb-1">{{ title }}</h1>
       <p v-if="subtitle" class="text-secondary mb-0">{{ subtitle }}</p>
     </div>
-    <div class="d-flex flex-wrap gap-2">
+    <div class="d-flex flex-wrap gap-2 d-print-none">
       <slot name="actions" />
     </div>
   </div>

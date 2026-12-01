@@ -50,4 +50,12 @@ final class ClienteController extends BaseController
             return ['ok' => true];
         });
     }
+
+    public function movements(Request $request, Response $response, array $args): Response
+    {
+        return $this->handle(
+            $response,
+            fn () => $this->clientes->movements((int) $args['cod'], $request->getQueryParams())
+        );
+    }
 }

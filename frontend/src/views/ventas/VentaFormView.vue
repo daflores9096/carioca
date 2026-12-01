@@ -7,7 +7,7 @@ import AppShell from '../../components/AppShell.vue'
 import PageHeader from '../../components/PageHeader.vue'
 import LookupModal from '../../components/LookupModal.vue'
 
-const { logout } = useAuthLayout()
+const { auth, logout } = useAuthLayout()
 const route = useRoute()
 const router = useRouter()
 
@@ -21,7 +21,11 @@ const form = reactive({
   nom_cli: '',
   dire_cli: '',
   traspaso: '',
+  usuario_nombre: '',
 })
+const usuarioMostrado = computed(() =>
+  isNew.value ? (auth.user?.usuario_nombre || '') : (form.usuario_nombre || '—')
+)
 const lines = ref([])
 const loading = ref(true)
 const saving = ref(false)
@@ -85,6 +89,7 @@ async function load() {
       form.nom_cli = ''
       form.dire_cli = ''
       form.traspaso = ''
+      form.usuario_nombre = auth.user?.usuario_nombre || ''
       lines.value = []
       const meta = await api.get('/api/ventas/meta/next-code')
       form.cod_fac = String(meta.next_cod_fac ?? '')
@@ -101,6 +106,7 @@ async function load() {
       nom_cli: data.venta.nom_cli,
       dire_cli: data.venta.dire_cli,
       traspaso: data.venta.traspaso,
+      usuario_nombre: data.venta.usuario_nombre || '',
     })
     lines.value = (data.lines || []).map((l) => ({ ...l }))
   } catch (e) {
@@ -109,6 +115,8 @@ async function load() {
     loading.value = false
   }
 }
+
+const canEditCodFac = computed(() => isNew.value && auth.isAdmin)
 
 async function save() {
   saving.value = true
@@ -130,6 +138,10 @@ async function save() {
         precio_uni: Number(l.precio_uni) || 0,
         importe_fac: Number(l.importe_fac) || 0,
       })),
+    }
+    if (isNew.value && canEditCodFac.value && (!Number.isFinite(payload.cod_fac) || payload.cod_fac <= 0)) {
+      error.value = 'Ingresá un N° de venta válido.'
+      return
     }
     if (isNew.value) await api.post('/api/ventas', payload)
     else await api.put(`/api/ventas/${cod.value}`, payload)
@@ -168,14 +180,16 @@ watch(
             <div class="col-md-2">
               <label class="form-label">N° venta</label>
               <input
-                :value="form.cod_fac"
+                v-model="form.cod_fac"
                 class="form-control fw-semibold"
                 required
-                readonly
                 inputmode="numeric"
-                title="Se asigna automáticamente el siguiente número disponible"
+                :readonly="!canEditCodFac"
+                :title="canEditCodFac ? 'Podés modificar el número (solo admin)' : 'Se asigna automáticamente el siguiente número disponible'"
               />
-              <div class="form-text">Asignado automáticamente</div>
+              <div class="form-text">
+                {{ canEditCodFac ? 'Editable (admin). Si ya existe, verás el aviso en pantalla.' : 'Asignado automáticamente' }}
+              </div>
             </div>
             <div class="col-md-2">
               <label class="form-label">Fecha</label>
@@ -192,7 +206,11 @@ watch(
               <label class="form-label">Traspaso / ref.</label>
               <input v-model="form.traspaso" class="form-control" />
             </div>
-            <div class="col-md-12">
+            <div v-if="auth.isAdmin" class="col-md-3">
+              <label class="form-label">Usuario</label>
+              <input :value="usuarioMostrado" class="form-control" readonly />
+            </div>
+            <div :class="auth.isAdmin ? 'col-md-9' : 'col-md-12'">
               <label class="form-label">Dirección</label>
               <input v-model="form.dire_cli" class="form-control" />
             </div>
