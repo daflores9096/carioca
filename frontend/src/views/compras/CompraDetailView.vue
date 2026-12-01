@@ -72,7 +72,7 @@ onMounted(load)
           <table class="table mb-0 align-middle">
             <thead class="table-light">
               <tr>
-                <th>Código</th><th>Nombre</th><th class="text-end">Cant.</th><th class="text-end">Costo</th><th class="text-end">P.Venta</th><th class="text-end">Importe</th>
+                <th>Código</th><th>Nombre</th><th class="text-end">Cant.</th><th class="text-end">P.Costo</th><th class="text-end">Importe</th>
               </tr>
             </thead>
             <tbody>
@@ -81,13 +81,12 @@ onMounted(load)
                 <td>{{ l.nom_item }}</td>
                 <td class="text-end">{{ Number(l.cant_fac).toFixed(2) }}</td>
                 <td class="text-end">{{ Number(l.precio_uni).toFixed(2) }}</td>
-                <td class="text-end">{{ Number(l.precio_ven).toFixed(2) }}</td>
                 <td class="text-end">{{ Number(l.importe_fac).toFixed(2) }}</td>
               </tr>
             </tbody>
             <tfoot>
               <tr>
-                <td colspan="5" class="text-end fw-semibold">Total</td>
+                <td colspan="4" class="text-end fw-semibold">Total</td>
                 <td class="text-end fw-semibold">{{ Number(compra.total_fac).toFixed(2) }}</td>
               </tr>
             </tfoot>

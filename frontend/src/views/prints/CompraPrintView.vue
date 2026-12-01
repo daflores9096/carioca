@@ -82,7 +82,7 @@ onMounted(load)
               <th class="text-start">ARTICULO</th>
               <th class="text-start">UNIDAD</th>
               <th v-if="!isMod" class="text-end">CANTIDAD</th>
-              <th class="text-end">P.VENTA</th>
+              <th class="text-end">P.COSTO</th>
               <th v-if="!isMod" class="text-end">IMPORTE</th>
             </tr>
           </thead>
@@ -93,7 +93,7 @@ onMounted(load)
               <td>{{ l.nom_item }}</td>
               <td>{{ l.unid_item || '—' }}</td>
               <td v-if="!isMod" class="text-end">{{ money(l.cant_fac) }}</td>
-              <td class="text-end">{{ money(l.precio_ven) }}</td>
+              <td class="text-end">{{ money(l.precio_uni) }}</td>
               <td v-if="!isMod" class="text-end">{{ money(l.importe_fac) }}</td>
             </tr>
             <tr class="spacer"><td :colspan="isMod ? 4 : 6"></td></tr>
