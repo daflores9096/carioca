@@ -24,12 +24,21 @@ const allLinks = [
 
 const links = computed(() => allLinks.filter((l) => l.to !== '/cuenta' && (!l.admin || auth.isAdmin)))
 
-const tabLinks = [
-  { to: '/', label: 'Inicio', icon: 'bi-house' },
-  { to: '/items', label: 'Artículos', icon: 'bi-box-seam' },
-  { to: '/compras', label: 'Compras', icon: 'bi-truck' },
-  { to: '/ventas', label: 'Ventas', icon: 'bi-cart-check' },
-]
+const tabLinks = computed(() =>
+  auth.isAdmin
+    ? [
+        { to: '/', label: 'Inicio', icon: 'bi-house' },
+        { to: '/items', label: 'Artículos', icon: 'bi-box-seam' },
+        { to: '/compras', label: 'Compras', icon: 'bi-truck' },
+        { to: '/ventas', label: 'Ventas', icon: 'bi-cart-check' },
+      ]
+    : [
+        { to: '/', label: 'Inicio', icon: 'bi-house' },
+        { to: '/items', label: 'Artículos', icon: 'bi-box-seam' },
+        { to: '/ventas', label: 'Ventas', icon: 'bi-cart-check' },
+        { to: '/clientes', label: 'Clientes', icon: 'bi-people' },
+      ]
+)
 
 function isActive(to) {
   return route.path === to || (to !== '/' && route.path.startsWith(to))
