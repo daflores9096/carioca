@@ -26,6 +26,7 @@ const links = computed(() => allLinks.filter((l) => l.to !== '/cuenta' && (!l.ad
 
 const tabLinks = [
   { to: '/', label: 'Inicio', icon: 'bi-house' },
+  { to: '/items', label: 'Artículos', icon: 'bi-box-seam' },
   { to: '/compras', label: 'Compras', icon: 'bi-truck' },
   { to: '/ventas', label: 'Ventas', icon: 'bi-cart-check' },
 ]
