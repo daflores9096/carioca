@@ -93,14 +93,14 @@ onMounted(resetAndLoad)
           {{ Number(row.existencia).toFixed(2) }}
         </td>
         <td class="text-end text-nowrap">
-          <button class="btn btn-sm btn-outline-dark me-1" type="button" title="Ver ficha y movimientos" @click="router.push(viewPath(row.cod_item))">
-            Ver
+          <button class="btn btn-sm btn-outline-dark me-1" type="button" title="Ver" aria-label="Ver" @click="router.push(viewPath(row.cod_item))">
+            <i class="bi bi-eye" aria-hidden="true"></i>
           </button>
-          <button class="btn btn-sm btn-outline-primary me-1" type="button" @click="router.push(editPath(row.cod_item))">
-            Editar
+          <button class="btn btn-sm btn-outline-primary me-1" type="button" title="Editar" aria-label="Editar" @click="router.push(editPath(row.cod_item))">
+            <i class="bi bi-pencil" aria-hidden="true"></i>
           </button>
-          <button v-if="auth.isAdmin" class="btn btn-sm btn-outline-danger" type="button" @click="remove(row)">
-            Eliminar
+          <button v-if="auth.isAdmin" class="btn btn-sm btn-outline-danger" type="button" title="Eliminar" aria-label="Eliminar" @click="remove(row)">
+            <i class="bi bi-trash" aria-hidden="true"></i>
           </button>
         </td>
       </tr>

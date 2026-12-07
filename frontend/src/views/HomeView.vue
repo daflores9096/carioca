@@ -51,9 +51,8 @@ const modules = [
               <div class="fs-3 text-carioca"><i :class="m.icon"></i></div>
               <div>
                 <h2 class="h6 mb-1">{{ m.title }}</h2>
-                <p class="small text-secondary mb-2">{{ m.desc }}</p>
-                <span v-if="m.soon" class="badge text-bg-light text-secondary border">Próximamente</span>
-                <span v-else class="badge text-bg-success-subtle text-success border border-success-subtle">Disponible</span>
+                <p class="small text-secondary mb-0">{{ m.desc }}</p>
+                <span v-if="m.soon" class="badge text-bg-light text-secondary border mt-2">Próximamente</span>
               </div>
             </div>
           </div>

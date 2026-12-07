@@ -109,14 +109,22 @@ onMounted(load)
         </td>
         <td>{{ row.fecha_ap || '—' }}</td>
         <td class="text-end text-nowrap">
-          <button class="btn btn-sm btn-outline-primary me-1" type="button" @click="router.push(`/inventarios/${row.id_inv}`)">Ver</button>
+          <button class="btn btn-sm btn-outline-dark me-1" type="button" title="Ver" aria-label="Ver" @click="router.push(`/inventarios/${row.id_inv}`)">
+            <i class="bi bi-eye" aria-hidden="true"></i>
+          </button>
           <button
             v-if="row.is_pendiente"
-            class="btn btn-sm btn-outline-secondary me-1"
+            class="btn btn-sm btn-outline-primary me-1"
             type="button"
+            title="Editar"
+            aria-label="Editar"
             @click="router.push(`/inventarios/${row.id_inv}/editar`)"
-          >Editar</button>
-          <button class="btn btn-sm btn-outline-danger" type="button" @click="anular(row)">Anular</button>
+          >
+            <i class="bi bi-pencil" aria-hidden="true"></i>
+          </button>
+          <button class="btn btn-sm btn-outline-danger" type="button" title="Anular" aria-label="Anular" @click="anular(row)">
+            <i class="bi bi-trash" aria-hidden="true"></i>
+          </button>
         </td>
       </tr>
     </ListPanel>

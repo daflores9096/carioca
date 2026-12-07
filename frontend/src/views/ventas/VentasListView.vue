@@ -104,9 +104,15 @@ onMounted(load)
         <td v-if="auth.isAdmin">{{ row.usuario_nombre || '—' }}</td>
         <td class="text-end">{{ Number(row.total_fac).toFixed(2) }}</td>
         <td class="text-end text-nowrap">
-          <button class="btn btn-sm btn-outline-primary me-1" type="button" @click="router.push(`/ventas/${row.cod_fac}`)">Ver</button>
-          <button v-if="auth.isAdmin" class="btn btn-sm btn-outline-secondary me-1" type="button" @click="router.push(`/ventas/${row.cod_fac}/editar`)">Editar</button>
-          <button v-if="auth.isAdmin" class="btn btn-sm btn-outline-danger" type="button" @click="anular(row)">Anular</button>
+          <button class="btn btn-sm btn-outline-dark me-1" type="button" title="Ver" aria-label="Ver" @click="router.push(`/ventas/${row.cod_fac}`)">
+            <i class="bi bi-eye" aria-hidden="true"></i>
+          </button>
+          <button v-if="auth.isAdmin" class="btn btn-sm btn-outline-primary me-1" type="button" title="Editar" aria-label="Editar" @click="router.push(`/ventas/${row.cod_fac}/editar`)">
+            <i class="bi bi-pencil" aria-hidden="true"></i>
+          </button>
+          <button v-if="auth.isAdmin" class="btn btn-sm btn-outline-danger" type="button" title="Anular" aria-label="Anular" @click="anular(row)">
+            <i class="bi bi-trash" aria-hidden="true"></i>
+          </button>
         </td>
       </tr>
     </ListPanel>

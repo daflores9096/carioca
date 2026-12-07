@@ -227,15 +227,21 @@ onMounted(load)
             </td>
             <td>{{ row.usuario_freg }}</td>
             <td class="text-end text-nowrap">
-              <button class="btn btn-sm btn-outline-primary me-1" type="button" @click="openEdit(row)">Editar</button>
-              <button class="btn btn-sm btn-outline-secondary me-1" type="button" @click="openPwd(row)">Clave</button>
+              <button class="btn btn-sm btn-outline-primary me-1" type="button" title="Editar" aria-label="Editar" @click="openEdit(row)">
+                <i class="bi bi-pencil" aria-hidden="true"></i>
+              </button>
+              <button class="btn btn-sm btn-outline-secondary me-1" type="button" title="Cambiar clave" aria-label="Cambiar clave" @click="openPwd(row)">
+                <i class="bi bi-key" aria-hidden="true"></i>
+              </button>
               <button
                 v-if="row.usuario_id !== auth.user?.usuario_id"
                 class="btn btn-sm btn-outline-danger"
                 type="button"
+                title="Eliminar"
+                aria-label="Eliminar"
                 @click="remove(row)"
               >
-                Eliminar
+                <i class="bi bi-trash" aria-hidden="true"></i>
               </button>
             </td>
           </tr>

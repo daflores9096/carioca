@@ -81,13 +81,18 @@ onMounted(resetAndLoad)
           <button
             class="btn btn-sm btn-outline-dark me-1"
             type="button"
-            title="Ver ficha y movimientos"
+            title="Ver"
+            aria-label="Ver"
             @click="router.push(`/clientes/${row.cod_cli}/movimientos`)"
           >
-            Ver
+            <i class="bi bi-eye" aria-hidden="true"></i>
           </button>
-          <button class="btn btn-sm btn-outline-primary me-1" type="button" @click="router.push(`/clientes/${row.cod_cli}`)">Editar</button>
-          <button class="btn btn-sm btn-outline-danger" type="button" @click="remove(row)">Eliminar</button>
+          <button class="btn btn-sm btn-outline-primary me-1" type="button" title="Editar" aria-label="Editar" @click="router.push(`/clientes/${row.cod_cli}`)">
+            <i class="bi bi-pencil" aria-hidden="true"></i>
+          </button>
+          <button class="btn btn-sm btn-outline-danger" type="button" title="Eliminar" aria-label="Eliminar" @click="remove(row)">
+            <i class="bi bi-trash" aria-hidden="true"></i>
+          </button>
         </td>
       </tr>
     </ListPanel>

@@ -125,8 +125,15 @@
 @media print {
   .print-toolbar,
   .navbar,
+  .app-sidebar,
+  .app-topbar,
+  .app-sidebar-backdrop,
   .d-print-none {
     display: none !important;
+  }
+
+  .app-main {
+    margin-left: 0 !important;
   }
 
   .print-page {
